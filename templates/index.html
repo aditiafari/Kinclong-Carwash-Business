@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block body %}<h2>Dashboard</h2>
+<div class="grid">
+<div class="card">Pelanggan<div class="num">{{s.pelanggan}}</div></div>
+<div class="card">Pesanan hari ini<div class="num">{{s.hari_ini}}</div></div>
+<div class="card">Belum dibayar<div class="num">{{s.belum_bayar}}</div></div>
+<div class="card">Omzet (lunas)<div class="num">Rp {{ "{:,}".format(s.omzet|int).replace(",", ".") }}</div></div>
+</div><a class="btn" href="/cuci/baru">+ Pesanan Cuci Baru</a>{% endblock %}

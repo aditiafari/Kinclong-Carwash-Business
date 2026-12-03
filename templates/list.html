@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block body %}
+<div style="display:flex;justify-content:space-between"><h2>{{cfg.title}}</h2><div><a class="btn" href="/t/{{key}}/baru">+ Tambah</a></div></div>
+<div class="card wrap"><table><tr><th>ID</th>{% for f in fields %}<th>{{f.label}}</th>{% endfor %}<th></th></tr>
+{% for r,c in rows %}<tr><td>{{r[cfg.pk]}}</td>{% for v in c %}<td>{{v if v is not none else "-"}}</td>{% endfor %}
+<td><a class="btn g" href="/t/{{key}}/{{r[cfg.pk]}}/ubah">Ubah</a>
+<form method="post" action="/t/{{key}}/{{r[cfg.pk]}}/hapus" style="display:inline" onsubmit="return confirm('Hapus data ini?')"><button class="btn g">Hapus</button></form></td></tr>
+{% else %}<tr><td colspan="9">Belum ada data.</td></tr>{% endfor %}</table></div>{% endblock %}

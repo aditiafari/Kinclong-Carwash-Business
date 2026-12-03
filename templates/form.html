@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block body %}<h2>{{"Ubah" if row else "Tambah"}} {{cfg.title}}</h2>
+<div class="card" style="max-width:520px"><form method="post">
+{% for f in fields %}<label>{{f.label}}</label>
+{% if f.kind=="select" %}<select name="{{f.col}}">{% for v,l in f.opts %}<option value="{{v}}" {{"selected" if row[f.col]==v}}>{{l}}</option>{% endfor %}</select>
+{% else %}<input name="{{f.col}}" type="{{f.kind}}" {{'step=any' if f.kind=="number"}} value="{{row[f.col] if row and row[f.col] is not none else (today if f.kind=="date" and not row else "")}}"{{"" if f.col in cfg.get("nullable",[]) else " required"}}>{% endif %}{% endfor %}
+<button class="btn">Simpan</button> <a class="btn g" href="/t/{{key}}">Batal</a></form></div>{% endblock %}
