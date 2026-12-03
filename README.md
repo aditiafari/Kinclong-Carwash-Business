@@ -1,6 +1,7 @@
 # Carwash (Flask + MySQL)
 
-1. Import database: `mysql -u root -p < schema.sql`
+0. Jika database lama sudah berisi data, jalankan `migrasi_v2.sql` (bukan schema.sql).
+1. Import database baru: `mysql -u root -p < schema.sql`
 2. `pip install -r requirements.txt`
 3. Atur koneksi (opsional): `set DB_USER=root` dan `set DB_PASS=passwordmu` (Windows) atau `export ...` (Linux/Mac)
 4. `python app.py`, lalu buka http://127.0.0.1:5000

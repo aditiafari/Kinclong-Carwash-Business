@@ -57,7 +57,7 @@ CREATE TABLE Detail_Cuci(
 ) ENGINE=InnoDB;
 
 CREATE TABLE Pembayaran(
-  pb_id VARCHAR(5) PRIMARY KEY, pb_metode_pembayaran VARCHAR(100) NOT NULL, pb_tanggal_bayar DATE,
+  pb_id VARCHAR(5) PRIMARY KEY, pb_metode_pembayaran VARCHAR(100) NOT NULL, pb_jumlah_bayar INT NOT NULL DEFAULT 0, pb_tanggal_bayar DATE,
   pb_status_pembayaran ENUM('belum_bayar','lunas','dibatalkan') NOT NULL DEFAULT 'belum_bayar',
   pb_cuci_kendaraan VARCHAR(5) NULL, pb_membership VARCHAR(5) NULL,
   CONSTRAINT fk_pb_cuci FOREIGN KEY (pb_cuci_kendaraan) REFERENCES Cuci_Kendaraan(c_id) ON DELETE RESTRICT,
@@ -69,7 +69,12 @@ CREATE TABLE Pengguna(
   u_password VARCHAR(255) NOT NULL, u_peran ENUM('admin','kasir') NOT NULL DEFAULT 'kasir'
 ) ENGINE=InnoDB;
 
+CREATE TABLE Tarif_Dasar(
+  td_id VARCHAR(5) PRIMARY KEY, td_jenis_kendaraan VARCHAR(100) NOT NULL UNIQUE, td_tarif INT NOT NULL
+) ENGINE=InnoDB;
+
 -- Data contoh
+INSERT INTO Tarif_Dasar VALUES ('TD001','Sedan',20000),('TD002','SUV',30000);
 INSERT INTO Pelanggan VALUES ('P0001','Budi Santoso','081234567890','2026-01-10'),('P0002','Siti Aminah','081298765432','2026-02-05');
 INSERT INTO Kendaraan VALUES ('V0001','L 1234 AB','Sedan',2.5,'P0001'),('V0002','W 5678 CD','SUV',3.2,'P0002');
 INSERT INTO Karyawan VALUES ('K0001','Andi Pratama','081111222333','2025-06-01','Pencuci','aktif');

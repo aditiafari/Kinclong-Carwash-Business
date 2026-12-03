@@ -5,6 +5,6 @@ Kendaraan<select name="kendaraan" required>{% for k in kendaraan %}<option value
 Karyawan<select name="karyawan" required>{% for k in karyawan %}<option value="{{k.k_id}}">{{k.k_nama}}</option>{% endfor %}</select>
 Membership (opsional, diskon otomatis)<select name="membership"><option value="">Tanpa membership</option>
 {% for m in membership %}<option value="{{m.m_id}}">{{m.p_nama}} - {{m.pm_nama}} ({{m.pm_persen_diskon}}%)</option>{% endfor %}</select>
-Harga dasar (Rp)<input type="number" name="harga_dasar" value="0" min="0">
+<p style="opacity:.7">Harga dasar otomatis dari menu Tarif Dasar sesuai jenis kendaraan.</p>
 Layanan{% for l in layanan %}<label class="chk"><input type="checkbox" name="layanan" value="{{l.l_id}}"> {{l.l_nama_layanan}} - Rp {{l.l_tarif_layanan}}</label>{% endfor %}<br>
 <button class="btn">Simpan</button> <a class="btn g" href="/cuci">Batal</a></form></div>{% endblock %}

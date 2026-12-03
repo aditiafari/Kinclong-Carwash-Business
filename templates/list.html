@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% block body %}
 <div style="display:flex;justify-content:space-between"><h2>{{cfg.title}}</h2><div><a class="btn" href="/t/{{key}}/baru">+ Tambah</a></div></div>
+<form method="get" style="display:flex;gap:8px;margin-bottom:12px"><input name="cari" value="{{cari}}" placeholder="Cari..." style="margin:0"><button class="btn">Cari</button><a class="btn g" href="/t/{{key}}">Reset</a></form>
 <div class="card wrap"><table><tr><th>ID</th>{% for f in fields %}<th>{{f.label}}</th>{% endfor %}<th></th></tr>
 {% for r,c in rows %}<tr><td>{{r[cfg.pk]}}</td>{% for v in c %}<td>{{v if v is not none else "-"}}</td>{% endfor %}
 <td><a class="btn g" href="/t/{{key}}/{{r[cfg.pk]}}/ubah">Ubah</a>

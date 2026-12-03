@@ -1,8 +1,11 @@
 {% extends "base.html" %}{% block body %}
 <div style="display:flex;justify-content:space-between"><h2>Pesanan Cuci</h2><div><a class="btn" href="/cuci/baru">+ Pesanan Baru</a></div></div>
-<div class="card wrap"><table><tr><th>ID</th><th>Tanggal</th><th>Pelanggan</th><th>Plat</th><th>Layanan</th><th>Diskon</th><th>Total</th><th>Bayar</th><th>Status</th></tr>
+<form method="get" style="display:flex;gap:8px;margin-bottom:12px"><input name="cari" value="{{cari}}" placeholder="Cari ID / pelanggan / plat..." style="margin:0">
+<select name="status" style="margin:0;width:auto"><option value="">Semua status</option>{% for s in ["menunggu","diproses","selesai","dibatalkan"] %}<option {{"selected" if st==s}}>{{s}}</option>{% endfor %}</select>
+<button class="btn">Filter</button><a class="btn g" href="/cuci">Reset</a></form>
+<div class="card wrap"><table><tr><th>ID</th><th>Tanggal</th><th>Pelanggan</th><th>Plat</th><th>Layanan</th><th>Diskon</th><th>Total</th><th>Bayar</th><th>Status</th><th></th></tr>
 {% for r in rows %}<tr><td>{{r.c_id}}</td><td>{{r.c_tanggal_pesan}}</td><td>{{r.p_nama}}</td><td>{{r.kd_plat_nomor}}</td><td>{{r.layanan}}</td>
 <td>{{r.c_persen_diskon}}%</td><td>Rp {{ "{:,}".format(r.c_total_harga).replace(",", ".") }}</td><td>{{r.bayar}}</td>
 <td><form method="post" action="/cuci/{{r.c_id}}/status"><select name="status" onchange="this.form.submit()" style="margin:0">
-{% for s in ["menunggu","diproses","selesai","dibatalkan"] %}<option {{"selected" if r.c_status_pemesanan==s}}>{{s}}</option>{% endfor %}</select></form></td></tr>
+{% for s in ["menunggu","diproses","selesai","dibatalkan"] %}<option {{"selected" if r.c_status_pemesanan==s}}>{{s}}</option>{% endfor %}</select></form></td><td><a class="btn g" href="/cuci/{{r.c_id}}/struk" target="_blank">Struk</a></td></tr>
 {% else %}<tr><td colspan="9">Belum ada pesanan.</td></tr>{% endfor %}</table></div>{% endblock %}
