@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block body %}
+<div style="display:flex;justify-content:space-between"><h2>Transaksi</h2><div><a class="btn" href="/transaksi/baru">+ Transaksi Baru</a></div></div>
+<form method="get" style="display:flex;gap:8px;margin-bottom:12px"><input name="cari" value="{{cari}}" placeholder="Cari ID / pelanggan / plat..." style="margin:0">
+<select name="status" style="margin:0;width:auto"><option value="">Semua status</option>{% for s in ["menunggu","diproses","selesai","batal"] %}<option {{"selected" if st==s}}>{{s}}</option>{% endfor %}</select>
+<button class="btn">Filter</button><a class="btn g" href="/transaksi">Reset</a></form>
+<div class="card wrap"><table><tr><th>ID</th><th>Tanggal</th><th>Pelanggan</th><th>Plat</th><th>Paket</th><th>Harga</th><th>Bayar</th><th>Status</th><th></th></tr>
+{% for r in rows %}<tr><td>{{r.id_transaksi}}</td><td>{{r.tanggal_pesan}}</td><td>{{r.nama}}</td><td>{{r.plat_nomor}}</td><td>{{r.nama_paket}}</td>
+<td>{{r.harga|uang}}{% if r.is_gratis %} (gratis){% endif %}</td><td>{{"Sudah" if r.bayar is not none else "Belum"}}</td><td>{{r.status}}</td>
+<td><a class="btn g" href="/transaksi/{{r.id_transaksi}}">Detail</a> <a class="btn g" href="/transaksi/{{r.id_transaksi}}/struk" target="_blank">Struk</a></td></tr>
+{% else %}<tr><td colspan="9">Belum ada transaksi.</td></tr>{% endfor %}</table></div>{% endblock %}

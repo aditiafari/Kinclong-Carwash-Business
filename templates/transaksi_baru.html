@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block body %}<h2>Transaksi Baru</h2>
+<div class="card" style="max-width:560px"><form method="post">
+Kendaraan<select name="kendaraan" required>{% for k in kendaraan %}<option value="{{k.id_kendaraan}}">{{k.plat_nomor}} - {{k.nama}}</option>{% endfor %}</select>
+Paket layanan<select name="paket" required>{% for p in paket %}<option value="{{p.id_paket}}">{{p.nama_paket}} ({{p.nama_jenis}})</option>{% endfor %}</select>
+Kasir<select name="kasir" required>{% for k in kasir %}<option value="{{k.id_karyawan}}">{{k.nama}}</option>{% endfor %}</select>
+<p style="opacity:.7">Harga otomatis dari menu Tarif (paket + ukuran kendaraan). Kunjungan gratis member dihitung otomatis.</p>
+<button class="btn">Simpan</button> <a class="btn g" href="/transaksi">Batal</a></form></div>{% endblock %}

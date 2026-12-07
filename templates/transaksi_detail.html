@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block body %}
+<div style="display:flex;justify-content:space-between"><h2>Transaksi #{{t.id_transaksi}}</h2><div><a class="btn g" href="/transaksi/{{t.id_transaksi}}/struk" target="_blank">Struk</a> <a class="btn g" href="/transaksi">Kembali</a></div></div>
+<div class="card"><div>{{t.nama}} - {{t.plat_nomor}} | {{t.nama_paket}} | Kasir: {{t.kasir}}</div>
+<div>Harga: <b>{{t.harga|uang}}</b>{% if t.is_gratis %} (kunjungan gratis){% endif %} | Dipesan: {{t.tanggal_pesan}}</div>
+<div>Mulai: {{t.waktu_mulai or "-"}} | Selesai: {{t.waktu_selesai or "-"}}</div><br>
+<form method="post" action="/transaksi/{{t.id_transaksi}}/status" style="display:flex;gap:8px">Status:
+<select name="status" style="margin:0;width:auto">{% for s in ["menunggu","diproses","selesai","batal"] %}<option {{"selected" if t.status==s}}>{{s}}</option>{% endfor %}</select><button class="btn">Ubah</button></form></div>
+<div class="card"><b>Penugasan</b><table>{% for x in tugas %}<tr><td>{{x.nama}}</td><td>{{x.tugas}}</td><td><form method="post" action="/transaksi/{{t.id_transaksi}}/hapus-tugas/{{x.id_karyawan}}"><button class="btn g">Hapus</button></form></td></tr>{% endfor %}</table>
+<form method="post" action="/transaksi/{{t.id_transaksi}}/tugas" style="display:flex;gap:8px;margin-top:8px">
+<select name="karyawan" style="margin:0">{% for k in karyawan %}<option value="{{k.id_karyawan}}">{{k.nama}} ({{k.peran}})</option>{% endfor %}</select>
+<select name="tugas" style="margin:0"><option>cuci</option><option>vakum</option><option>poles</option></select><button class="btn">+ Tugas</button></form></div>
+<div class="card"><b>Pemakaian bahan</b><table>{% for x in pakai %}<tr><td>{{x.nama_bahan}}</td><td>{{x.jumlah}} {{x.satuan}}</td><td><form method="post" action="/transaksi/{{t.id_transaksi}}/hapus-bahan/{{x.id_bahan}}"><button class="btn g">Hapus</button></form></td></tr>{% endfor %}</table>
+<form method="post" action="/transaksi/{{t.id_transaksi}}/bahan" style="display:flex;gap:8px;margin-top:8px">
+<select name="bahan" style="margin:0">{% for b in bahan %}<option value="{{b.id_bahan}}">{{b.nama_bahan}} (stok {{b.stok}} {{b.satuan}})</option>{% endfor %}</select>
+<input name="jumlah" type="number" step="any" min="0" placeholder="Jumlah" required style="margin:0"><button class="btn">+ Bahan</button></form></div>
+<div class="card"><b>Pembayaran</b>
+{% if bayar %}<p>{{bayar.metode}} - {{bayar.jumlah_bayar|uang}} - {{bayar.tanggal_bayar}}</p>
+{% else %}<form method="post" action="/transaksi/{{t.id_transaksi}}/bayar" style="display:flex;gap:8px;margin-top:8px">
+<select name="metode" style="margin:0"><option>tunai</option><option>transfer</option><option>qris</option></select>
+<input name="jumlah" type="number" value="{{t.harga|int}}" min="0" required style="margin:0"><button class="btn">Catat Bayar</button></form>{% endif %}</div>{% endblock %}

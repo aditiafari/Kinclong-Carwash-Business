@@ -9,60 +9,49 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "ganti-kunci-rahasia-ini")
 DB = dict(host=os.environ.get("DB_HOST", "localhost"), user=os.environ.get("DB_USER", "root"),
           password=os.environ.get("DB_PASS", ""), database="carwash_db")
+app.jinja_env.filters["uang"] = lambda v: "Rp " + f"{int(v or 0):,}".replace(",", ".")
 
 def connect():
     return mysql.connector.connect(**DB)
 
 def q(sql, args=(), one=False, commit=False):
-    """Jalankan query. SELECT -> list of dict; commit=True untuk INSERT/UPDATE/DELETE."""
+    """SELECT -> list of dict. commit=True (INSERT/UPDATE/DELETE) -> id baru atau jumlah baris."""
     con = connect(); cur = con.cursor(dictionary=True)
     try:
         cur.execute(sql, args)
         if commit:
-            con.commit(); return None
+            con.commit(); return cur.lastrowid or cur.rowcount
         rows = cur.fetchall()
         return (rows[0] if rows else None) if one else rows
     finally:
         cur.close(); con.close()
 
-def new_id(prefix, table, pk):
-    """Buat ID otomatis, mis. P0001 (total 5 karakter)."""
-    last = q(f"SELECT MAX({pk}) m FROM {table}", one=True)["m"]
-    n = int(last[len(prefix):]) + 1 if last else 1
-    return prefix + str(n).zfill(5 - len(prefix))
-
 AKTIF = ["aktif", "nonaktif"]
-# Konfigurasi CRUD: tiap tabel cukup didaftarkan di sini.
-# Tipe field: "text" | "number" | "date" | list (pilihan tetap) | ("fk", tabel, kolom_id, kolom_label)
+FK = lambda tb, i, l: ("fk", tb, i, l)
+# Konfigurasi CRUD umum: field = (kolom, label, tipe). Tipe: text|number|date|list pilihan|FK(...)
 T = {
-    "pelanggan": dict(table="Pelanggan", pk="p_id", pre="P", title="Pelanggan", fields=[
-        ("p_nama", "Nama", "text"), ("p_nomor_hp", "Nomor HP", "text"), ("p_tanggal_daftar", "Tanggal Daftar", "date")]),
-    "kendaraan": dict(table="Kendaraan", pk="kd_id", pre="V", title="Kendaraan", fields=[
-        ("kd_plat_nomor", "Plat Nomor", "text"), ("kd_jenis_kendaraan", "Jenis", "text"),
-        ("kd_volume", "Volume", "number"), ("kd_pelanggan", "Pemilik", ("fk", "Pelanggan", "p_id", "p_nama"))]),
-    "karyawan": dict(table="Karyawan", pk="k_id", pre="K", title="Karyawan", fields=[
-        ("k_nama", "Nama", "text"), ("k_nomor_hp", "Nomor HP", "text"), ("k_tanggal_masuk", "Tanggal Masuk", "date"),
-        ("k_jabatan", "Jabatan", "text"), ("k_status_kerja", "Status", AKTIF)]),
-    "layanan": dict(table="Layanan", pk="l_id", pre="L", title="Layanan", fields=[
-        ("l_nama_layanan", "Nama Layanan", "text"), ("l_deskripsi", "Deskripsi", "text"),
-        ("l_tarif_layanan", "Tarif (Rp)", "number"), ("l_status_layanan", "Status", AKTIF)]),
-    "paket": dict(table="Paket_Membership", pk="pm_id", pre="PK", title="Paket Membership", fields=[
-        ("pm_nama", "Nama Paket", "text"), ("pm_harga", "Harga (Rp)", "number"),
-        ("pm_durasi", "Durasi (hari)", "number"), ("pm_persen_diskon", "Diskon (%)", "number")]),
-    "tarif": dict(table="Tarif_Dasar", pk="td_id", pre="TD", title="Tarif Dasar", fields=[
-        ("td_jenis_kendaraan", "Jenis Kendaraan", "text"), ("td_tarif", "Tarif Dasar (Rp)", "number")]),
-    "membership": dict(table="Membership", pk="m_id", pre="M", title="Membership", fields=[
-        ("m_pelanggan", "Pelanggan", ("fk", "Pelanggan", "p_id", "p_nama")),
-        ("m_paket_membership", "Paket", ("fk", "Paket_Membership", "pm_id", "pm_nama")),
-        ("m_tanggal_mulai", "Mulai", "date"), ("m_tanggal_berakhir", "Berakhir", "date"),
-        ("m_status", "Status", ["aktif", "nonaktif", "kedaluwarsa"])]),
-    "pembayaran": dict(table="Pembayaran", pk="pb_id", pre="B", title="Pembayaran", nullable=["pb_cuci_kendaraan", "pb_membership", "pb_tanggal_bayar"], fields=[
-        ("pb_cuci_kendaraan", "Pesanan Cuci", ("fk", "Cuci_Kendaraan", "c_id", "c_id")),
-        ("pb_membership", "Membership", ("fk", "Membership", "m_id", "m_id")),
-        ("pb_metode_pembayaran", "Metode", ["Tunai", "Transfer", "QRIS"]),
-        ("pb_jumlah_bayar", "Jumlah Bayar (Rp)", "number"),
-        ("pb_tanggal_bayar", "Tanggal Bayar", "date"),
-        ("pb_status_pembayaran", "Status", ["belum_bayar", "lunas", "dibatalkan"])]),
+    "pelanggan": dict(table="pelanggan", pk="id_pelanggan", title="Pelanggan", nullable=["no_hp"], fields=[
+        ("nama", "Nama", "text"), ("no_hp", "No HP", "text"), ("tanggal_daftar", "Tanggal Daftar", "date")]),
+    "membership": dict(table="membership", pk="id_membership", title="Membership", fields=[
+        ("id_pelanggan", "Pelanggan", FK("pelanggan", "id_pelanggan", "nama")),
+        ("tanggal_bergabung", "Tanggal Bergabung", "date"), ("status_member", "Status", AKTIF)]),
+    "ukuran": dict(table="ukuran_kendaraan", pk="id_ukuran", title="Ukuran Kendaraan", nullable=["keterangan"], fields=[
+        ("nama_ukuran", "Nama Ukuran", "text"), ("keterangan", "Keterangan", "text")]),
+    "kendaraan": dict(table="kendaraan", pk="id_kendaraan", title="Kendaraan", fields=[
+        ("id_pelanggan", "Pemilik", FK("pelanggan", "id_pelanggan", "nama")),
+        ("id_ukuran", "Ukuran", FK("ukuran_kendaraan", "id_ukuran", "nama_ukuran")), ("plat_nomor", "Plat Nomor", "text")]),
+    "karyawan": dict(table="karyawan", pk="id_karyawan", title="Karyawan", nullable=["no_hp"], fields=[
+        ("nama", "Nama", "text"), ("no_hp", "No HP", "text"), ("peran", "Peran", ["kasir", "pencuci", "manajer"]),
+        ("tanggal_masuk", "Tanggal Masuk", "date"), ("status_kerja", "Status", AKTIF)]),
+    "jenis": dict(table="jenis_layanan", pk="id_jenis", title="Jenis Layanan", fields=[
+        ("nama_jenis", "Nama Jenis", "text"), ("waktu_bayar", "Waktu Bayar", ["di_awal", "di_akhir"]),
+        ("syarat_kunjungan_gratis", "Syarat Kunjungan Gratis (0 = tanpa program)", "number")]),
+    "paket": dict(table="paket_layanan", pk="id_paket", title="Paket Layanan", nullable=["deskripsi"], fields=[
+        ("id_jenis", "Jenis", FK("jenis_layanan", "id_jenis", "nama_jenis")), ("nama_paket", "Nama Paket", "text"),
+        ("deskripsi", "Deskripsi", "text"), ("status_paket", "Status", AKTIF)]),
+    "bahan": dict(table="bahan", pk="id_bahan", title="Bahan", fields=[
+        ("nama_bahan", "Nama Bahan", "text"), ("satuan", "Satuan", "text"), ("stok", "Stok", "number"),
+        ("stok_minimum", "Stok Minimum", "number")]),
 }
 
 def login_required(f):
@@ -75,10 +64,10 @@ def login_required(f):
 
 @app.before_request
 def ensure_admin():
-    """Buat akun admin/admin123 otomatis kalau tabel Pengguna masih kosong."""
+    """Buat akun admin/admin123 otomatis kalau tabel pengguna kosong."""
     if not hasattr(app, "_admin_ok"):
-        if not q("SELECT 1 FROM Pengguna LIMIT 1"):
-            q("INSERT INTO Pengguna(u_username,u_password,u_peran) VALUES('admin',%s,'admin')",
+        if not q("SELECT 1 FROM pengguna LIMIT 1"):
+            q("INSERT INTO pengguna(u_username,u_password,u_peran) VALUES('admin',%s,'admin')",
               (generate_password_hash("admin123"),), commit=True)
         app._admin_ok = True
 
@@ -89,7 +78,7 @@ def inject():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        u = q("SELECT * FROM Pengguna WHERE u_username=%s", (request.form["username"],), one=True)
+        u = q("SELECT * FROM pengguna WHERE u_username=%s", (request.form["username"],), one=True)
         if u and check_password_hash(u["u_password"], request.form["password"]):
             session["user"] = u["u_username"]; session["peran"] = u["u_peran"]
             return redirect(url_for("index"))
@@ -105,11 +94,13 @@ def logout():
 @login_required
 def index():
     s = dict(
-        pelanggan=q("SELECT COUNT(*) n FROM Pelanggan", one=True)["n"],
-        hari_ini=q("SELECT COUNT(*) n FROM Cuci_Kendaraan WHERE c_tanggal_pesan=CURDATE()", one=True)["n"],
-        belum_bayar=q("SELECT COUNT(*) n FROM Pembayaran WHERE pb_status_pembayaran='belum_bayar'", one=True)["n"],
-        omzet=q("SELECT COALESCE(SUM(pb_jumlah_bayar),0) n FROM Pembayaran WHERE pb_status_pembayaran='lunas'", one=True)["n"])
-    return render_template("index.html", s=s)
+        pelanggan=q("SELECT COUNT(*) n FROM pelanggan", one=True)["n"],
+        hari_ini=q("SELECT COUNT(*) n FROM transaksi WHERE DATE(tanggal_pesan)=CURDATE()", one=True)["n"],
+        belum_bayar=q("""SELECT COUNT(*) n FROM transaksi t WHERE t.status<>'batal'
+                         AND NOT EXISTS (SELECT 1 FROM pembayaran p WHERE p.id_transaksi=t.id_transaksi)""", one=True)["n"],
+        omzet=q("SELECT COALESCE(SUM(jumlah_bayar),0) n FROM pembayaran", one=True)["n"])
+    menipis = q("SELECT nama_bahan,stok,stok_minimum,satuan FROM bahan WHERE stok<=stok_minimum")
+    return render_template("index.html", s=s, menipis=menipis)
 
 # ---------- CRUD umum ----------
 def prep(cfg):
@@ -120,9 +111,7 @@ def prep(cfg):
             f["opts"] = [(o, o) for o in typ]
         elif isinstance(typ, tuple):
             _, tb, idc, lc = typ
-            f["opts"] = [(r[idc], r[idc] if idc == lc else f"{r[idc]} - {r[lc]}") for r in q(f"SELECT {idc},{lc} FROM {tb}")]
-        if col in cfg.get("nullable", []):
-            f["opts"] = [("", "-")] + f["opts"] if f["kind"] == "select" else f["opts"]
+            f["opts"] = [(r[idc], f"{r[idc]} - {r[lc]}") for r in q(f"SELECT {idc},{lc} FROM {tb}")]
         out.append(f)
     return out
 
@@ -133,7 +122,7 @@ def tlist(key):
     cari = request.args.get("cari", "").strip()
     cols = [cfg["pk"]] + [f["col"] for f in fields]
     where, args = "", []
-    if cari:  # pencarian di semua kolom
+    if cari:
         where = " WHERE CONCAT_WS(' ',%s) LIKE %%s" % ",".join(cols)
         args = [f"%{cari}%"]
     rows = q(f"SELECT * FROM {cfg['table']}{where} ORDER BY {cfg['pk']}", args)
@@ -142,27 +131,26 @@ def tlist(key):
     return render_template("list.html", key=key, cfg=cfg, fields=fields, rows=zip(rows, cells), cari=cari)
 
 @app.route("/t/<key>/baru", methods=["GET", "POST"])
-@app.route("/t/<key>/<rid>/ubah", methods=["GET", "POST"])
+@app.route("/t/<key>/<int:rid>/ubah", methods=["GET", "POST"])
 @login_required
 def tform(key, rid=None):
     cfg = T[key]; fields = prep(cfg)
     row = q(f"SELECT * FROM {cfg['table']} WHERE {cfg['pk']}=%s", (rid,), one=True) if rid else {}
     if request.method == "POST":
-        vals = [request.form.get(f["col"]) or None for f in fields]
         cols = [f["col"] for f in fields]
+        vals = [request.form.get(c) or None for c in cols]
         try:
             if rid:
                 q(f"UPDATE {cfg['table']} SET {','.join(c + '=%s' for c in cols)} WHERE {cfg['pk']}=%s", vals + [rid], commit=True)
             else:
-                nid = new_id(cfg["pre"], cfg["table"], cfg["pk"])
-                q(f"INSERT INTO {cfg['table']}({cfg['pk']},{','.join(cols)}) VALUES(%s,{','.join(['%s'] * len(cols))})", [nid] + vals, commit=True)
+                q(f"INSERT INTO {cfg['table']}({','.join(cols)}) VALUES({','.join(['%s'] * len(cols))})", vals, commit=True)
             return redirect(url_for("tlist", key=key))
         except mysql.connector.Error as e:
             flash(f"Gagal menyimpan: {e.msg}")
             row = dict(zip(cols, vals))
     return render_template("form.html", key=key, cfg=cfg, fields=fields, row=row, today=date.today())
 
-@app.route("/t/<key>/<rid>/hapus", methods=["POST"])
+@app.route("/t/<key>/<int:rid>/hapus", methods=["POST"])
 @login_required
 def tdelete(key, rid):
     cfg = T[key]
@@ -172,97 +160,174 @@ def tdelete(key, rid):
         flash("Data tidak bisa dihapus karena masih dipakai tabel lain.")
     return redirect(url_for("tlist", key=key))
 
-# ---------- Pesanan Cuci (khusus) ----------
-@app.route("/cuci")
+# ---------- Transaksi ----------
+@app.route("/transaksi")
 @login_required
-def cuci():
+def transaksi():
     cari = request.args.get("cari", "").strip(); st = request.args.get("status", "")
-    rows = q("""SELECT c.*, k.kd_plat_nomor, p.p_nama,
-                (SELECT GROUP_CONCAT(l.l_nama_layanan SEPARATOR ', ') FROM Detail_Cuci d
-                   JOIN Layanan l ON l.l_id=d.dc_layanan WHERE d.dc_cuci=c.c_id) layanan,
-                (SELECT b.pb_status_pembayaran FROM Pembayaran b WHERE b.pb_cuci_kendaraan=c.c_id LIMIT 1) bayar
-                FROM Cuci_Kendaraan c JOIN Kendaraan k ON k.kd_id=c.c_kendaraan
-                JOIN Pelanggan p ON p.p_id=k.kd_pelanggan
-                WHERE CONCAT_WS(' ',c.c_id,p.p_nama,k.kd_plat_nomor) LIKE %s
-                AND (%s='' OR c.c_status_pemesanan=%s) ORDER BY c.c_id DESC""", (f"%{cari}%", st, st))
-    return render_template("cuci.html", rows=rows, cari=cari, st=st)
+    rows = q("""SELECT t.*, p.nama, k.plat_nomor, pk.nama_paket,
+                (SELECT jumlah_bayar FROM pembayaran b WHERE b.id_transaksi=t.id_transaksi) bayar
+                FROM transaksi t JOIN kendaraan k ON k.id_kendaraan=t.id_kendaraan
+                JOIN pelanggan p ON p.id_pelanggan=k.id_pelanggan JOIN paket_layanan pk ON pk.id_paket=t.id_paket
+                WHERE CONCAT_WS(' ',t.id_transaksi,p.nama,k.plat_nomor) LIKE %s
+                AND (%s='' OR t.status=%s) ORDER BY t.id_transaksi DESC""", (f"%{cari}%", st, st))
+    return render_template("transaksi.html", rows=rows, cari=cari, st=st)
 
-@app.route("/cuci/baru", methods=["GET", "POST"])
+@app.route("/transaksi/baru", methods=["GET", "POST"])
 @login_required
-def cuci_baru():
+def transaksi_baru():
     if request.method == "POST":
-        ids = request.form.getlist("layanan")
-        if not ids:
-            flash("Pilih minimal satu layanan.")
+        f = request.form
+        kd = q("SELECT id_ukuran,id_pelanggan FROM kendaraan WHERE id_kendaraan=%s", (f["kendaraan"],), one=True)
+        tr = q("SELECT harga FROM tarif WHERE id_paket=%s AND id_ukuran=%s", (f["paket"], kd["id_ukuran"]), one=True)
+        if not tr:
+            flash("Tarif untuk paket dan ukuran kendaraan ini belum diisi (menu Tarif).")
+        elif not q("SELECT 1 FROM karyawan WHERE id_karyawan=%s AND peran='kasir'", (f["kasir"],), one=True):
+            flash("Kasir harus karyawan berperan kasir.")
         else:
-            con = connect(); cur = con.cursor(dictionary=True)
+            j = q("""SELECT j.id_jenis, j.syarat_kunjungan_gratis s FROM paket_layanan p
+                     JOIN jenis_layanan j ON j.id_jenis=p.id_jenis WHERE p.id_paket=%s""", (f["paket"],), one=True)
+            gratis = False
+            if j["s"] > 0 and q("SELECT 1 FROM membership WHERE id_pelanggan=%s AND status_member='aktif'", (kd["id_pelanggan"],), one=True):
+                n = q("""SELECT COUNT(*) n FROM transaksi t JOIN kendaraan k ON k.id_kendaraan=t.id_kendaraan
+                         JOIN paket_layanan p ON p.id_paket=t.id_paket
+                         WHERE k.id_pelanggan=%s AND p.id_jenis=%s AND t.status='selesai'""",
+                      (kd["id_pelanggan"], j["id_jenis"]), one=True)["n"]
+                gratis = (n + 1) % (j["s"] + 1) == 0   # syarat 5 -> kunjungan ke-6 gratis
+            tid = q("INSERT INTO transaksi(id_kendaraan,id_paket,id_kasir,tanggal_pesan,harga,is_gratis) VALUES(%s,%s,%s,NOW(),%s,%s)",
+                    (f["kendaraan"], f["paket"], f["kasir"], 0 if gratis else tr["harga"], gratis), commit=True)
+            if gratis:
+                q("INSERT INTO pembayaran(id_transaksi,metode,jumlah_bayar,tanggal_bayar) VALUES(%s,'tunai',0,NOW())", (tid,), commit=True)
+                flash("Kunjungan gratis untuk member!", "ok")
+            return redirect(url_for("tdetail", tid=tid))
+    return render_template("transaksi_baru.html",
+        kendaraan=q("SELECT k.id_kendaraan,k.plat_nomor,p.nama FROM kendaraan k JOIN pelanggan p ON p.id_pelanggan=k.id_pelanggan"),
+        paket=q("SELECT p.id_paket,p.nama_paket,j.nama_jenis FROM paket_layanan p JOIN jenis_layanan j ON j.id_jenis=p.id_jenis WHERE p.status_paket='aktif'"),
+        kasir=q("SELECT id_karyawan,nama FROM karyawan WHERE peran='kasir' AND status_kerja='aktif'"))
+
+def ambil_transaksi(tid):
+    return q("""SELECT t.*, p.nama, k.plat_nomor, pk.nama_paket, kr.nama kasir FROM transaksi t
+                JOIN kendaraan k ON k.id_kendaraan=t.id_kendaraan JOIN pelanggan p ON p.id_pelanggan=k.id_pelanggan
+                JOIN paket_layanan pk ON pk.id_paket=t.id_paket JOIN karyawan kr ON kr.id_karyawan=t.id_kasir
+                WHERE t.id_transaksi=%s""", (tid,), one=True)
+
+@app.route("/transaksi/<int:tid>")
+@login_required
+def tdetail(tid):
+    t = ambil_transaksi(tid)
+    if not t:
+        return redirect(url_for("transaksi"))
+    return render_template("transaksi_detail.html", t=t,
+        tugas=q("SELECT pn.*, kr.nama FROM penugasan pn JOIN karyawan kr ON kr.id_karyawan=pn.id_karyawan WHERE pn.id_transaksi=%s", (tid,)),
+        pakai=q("SELECT pb.*, b.nama_bahan, b.satuan FROM pemakaian_bahan pb JOIN bahan b ON b.id_bahan=pb.id_bahan WHERE pb.id_transaksi=%s", (tid,)),
+        bayar=q("SELECT * FROM pembayaran WHERE id_transaksi=%s", (tid,), one=True),
+        karyawan=q("SELECT id_karyawan,nama,peran FROM karyawan WHERE status_kerja='aktif'"),
+        bahan=q("SELECT id_bahan,nama_bahan,satuan,stok FROM bahan"))
+
+@app.route("/transaksi/<int:tid>/<aksi>", methods=["POST"])
+@app.route("/transaksi/<int:tid>/<aksi>/<int:ref>", methods=["POST"])
+@login_required
+def taksi(tid, aksi, ref=None):
+    f = request.form
+    try:
+        if aksi == "status":
+            s = f["status"]
+            extra = {"diproses": ", waktu_mulai=COALESCE(waktu_mulai,NOW())",
+                     "selesai": ", waktu_mulai=COALESCE(waktu_mulai,NOW()), waktu_selesai=NOW()"}.get(s, "")
+            q(f"UPDATE transaksi SET status=%s{extra} WHERE id_transaksi=%s", (s, tid), commit=True)
+        elif aksi == "tugas":
+            q("INSERT INTO penugasan(id_transaksi,id_karyawan,tugas) VALUES(%s,%s,%s) ON DUPLICATE KEY UPDATE tugas=VALUES(tugas)",
+              (tid, f["karyawan"], f["tugas"]), commit=True)
+        elif aksi == "hapus-tugas":
+            q("DELETE FROM penugasan WHERE id_transaksi=%s AND id_karyawan=%s", (tid, ref), commit=True)
+        elif aksi == "bahan":
+            jml = float(f["jumlah"])
+            if jml <= 0 or q("UPDATE bahan SET stok=stok-%s WHERE id_bahan=%s AND stok>=%s", (jml, f["bahan"], jml), commit=True) == 0:
+                flash("Stok tidak cukup atau jumlah tidak valid.")
+            else:
+                q("INSERT INTO pemakaian_bahan(id_transaksi,id_bahan,jumlah) VALUES(%s,%s,%s) ON DUPLICATE KEY UPDATE jumlah=jumlah+VALUES(jumlah)",
+                  (tid, f["bahan"], jml), commit=True)
+        elif aksi == "hapus-bahan":
+            r = q("SELECT jumlah FROM pemakaian_bahan WHERE id_transaksi=%s AND id_bahan=%s", (tid, ref), one=True)
+            if r:
+                q("UPDATE bahan SET stok=stok+%s WHERE id_bahan=%s", (r["jumlah"], ref), commit=True)
+                q("DELETE FROM pemakaian_bahan WHERE id_transaksi=%s AND id_bahan=%s", (tid, ref), commit=True)
+        elif aksi == "bayar":
+            q("INSERT INTO pembayaran(id_transaksi,metode,jumlah_bayar,tanggal_bayar) VALUES(%s,%s,%s,NOW())",
+              (tid, f["metode"], f["jumlah"]), commit=True)
+            flash("Pembayaran dicatat.", "ok")
+    except mysql.connector.Error as e:
+        flash(f"Gagal: {e.msg}")
+    return redirect(url_for("tdetail", tid=tid))
+
+@app.route("/transaksi/<int:tid>/struk")
+@login_required
+def struk(tid):
+    t = ambil_transaksi(tid)
+    return render_template("struk.html", t=t) if t else redirect(url_for("transaksi"))
+
+# ---------- Tarif, bahan masuk, pembayaran ----------
+@app.route("/tarif", methods=["GET", "POST"])
+@login_required
+def tarif():
+    if request.method == "POST":
+        f = request.form
+        q("INSERT INTO tarif(id_paket,id_ukuran,harga) VALUES(%s,%s,%s) ON DUPLICATE KEY UPDATE harga=VALUES(harga)",
+          (f["paket"], f["ukuran"], f["harga"]), commit=True)
+        flash("Tarif disimpan.", "ok")
+    return render_template("tarif.html",
+        rows=q("""SELECT t.*, p.nama_paket, u.nama_ukuran FROM tarif t JOIN paket_layanan p ON p.id_paket=t.id_paket
+                  JOIN ukuran_kendaraan u ON u.id_ukuran=t.id_ukuran ORDER BY p.nama_paket, u.id_ukuran"""),
+        paket=q("SELECT id_paket,nama_paket FROM paket_layanan"), ukuran=q("SELECT id_ukuran,nama_ukuran FROM ukuran_kendaraan"))
+
+@app.route("/tarif/<int:pid>/<int:uid>/hapus", methods=["POST"])
+@login_required
+def tarif_hapus(pid, uid):
+    q("DELETE FROM tarif WHERE id_paket=%s AND id_ukuran=%s", (pid, uid), commit=True)
+    return redirect(url_for("tarif"))
+
+@app.route("/bahan-masuk", methods=["GET", "POST"])
+@login_required
+def bahan_masuk():
+    if request.method == "POST":
+        f = request.form
+        if not q("SELECT 1 FROM karyawan WHERE id_karyawan=%s AND peran='manajer'", (f["manajer"],), one=True):
+            flash("Penerima bahan harus karyawan berperan manajer.")
+        else:
             try:
-                cur.execute(f"SELECT l_id,l_tarif_layanan FROM Layanan WHERE l_id IN ({','.join(['%s'] * len(ids))})", ids)
-                items = cur.fetchall()
-                layanan = sum(i["l_tarif_layanan"] for i in items)
-                cur.execute("SELECT COALESCE(t.td_tarif,0) t FROM Kendaraan k LEFT JOIN Tarif_Dasar t ON t.td_jenis_kendaraan=k.kd_jenis_kendaraan WHERE k.kd_id=%s", (request.form["kendaraan"],))
-                dasar = cur.fetchone()["t"]  # harga dasar otomatis dari Tarif Dasar
-                mid = request.form.get("membership") or None
-                diskon = 0
-                if mid:
-                    cur.execute("""SELECT p.pm_persen_diskon d FROM Membership m JOIN Paket_Membership p
-                                   ON p.pm_id=m.m_paket_membership WHERE m.m_id=%s AND m.m_status='aktif'""", (mid,))
-                    r = cur.fetchone(); diskon = float(r["d"]) if r else 0
-                total = round((dasar + layanan) * (1 - diskon / 100))
-                cur.execute("SELECT MAX(c_id) m FROM Cuci_Kendaraan"); last = cur.fetchone()["m"]
-                cid = "C" + str((int(last[1:]) if last else 0) + 1).zfill(4)
-                cur.execute("SELECT MAX(pb_id) m FROM Pembayaran"); last = cur.fetchone()["m"]
-                bid = "B" + str((int(last[1:]) if last else 0) + 1).zfill(4)
-                cur.execute("""INSERT INTO Cuci_Kendaraan(c_id,c_tanggal_pesan,c_harga_dasar,c_harga_layanan,c_persen_diskon,
-                               c_total_harga,c_kendaraan,c_membership,c_karyawan) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-                            (cid, request.form["tanggal"], dasar, layanan, diskon, total,
-                             request.form["kendaraan"], mid, request.form["karyawan"]))
-                for i in items:
-                    cur.execute("INSERT INTO Detail_Cuci(dc_cuci,dc_layanan,dc_harga) VALUES(%s,%s,%s)",
-                                (cid, i["l_id"], i["l_tarif_layanan"]))
-                cur.execute("INSERT INTO Pembayaran(pb_id,pb_metode_pembayaran,pb_jumlah_bayar,pb_cuci_kendaraan) VALUES(%s,'Tunai',%s,%s)", (bid, total, cid))
-                con.commit()
-                return redirect(url_for("cuci"))
+                q("INSERT INTO bahan_masuk(id_bahan,id_manajer,tanggal_masuk,jumlah,keterangan) VALUES(%s,%s,%s,%s,%s)",
+                  (f["bahan"], f["manajer"], f["tanggal"], f["jumlah"], f.get("keterangan") or None), commit=True)
+                q("UPDATE bahan SET stok=stok+%s WHERE id_bahan=%s", (f["jumlah"], f["bahan"]), commit=True)
+                flash("Bahan masuk dicatat, stok bertambah.", "ok")
             except mysql.connector.Error as e:
-                con.rollback(); flash(f"Gagal menyimpan: {e.msg}")
-            finally:
-                cur.close(); con.close()
-    return render_template("cuci_baru.html", today=date.today(),
-        kendaraan=q("SELECT k.kd_id,k.kd_plat_nomor,p.p_nama FROM Kendaraan k JOIN Pelanggan p ON p.p_id=k.kd_pelanggan"),
-        karyawan=q("SELECT k_id,k_nama FROM Karyawan WHERE k_status_kerja='aktif'"),
-        layanan=q("SELECT * FROM Layanan WHERE l_status_layanan='aktif'"),
-        membership=q("SELECT m.m_id,p.p_nama,pk.pm_nama,pk.pm_persen_diskon FROM Membership m JOIN Pelanggan p ON p.p_id=m.m_pelanggan JOIN Paket_Membership pk ON pk.pm_id=m.m_paket_membership WHERE m.m_status='aktif'"))
+                flash(f"Gagal: {e.msg}")
+    return render_template("bahan_masuk.html", today=date.today(),
+        rows=q("""SELECT m.*, b.nama_bahan, b.satuan, k.nama FROM bahan_masuk m JOIN bahan b ON b.id_bahan=m.id_bahan
+                  JOIN karyawan k ON k.id_karyawan=m.id_manajer ORDER BY m.id_bahan_masuk DESC"""),
+        bahan=q("SELECT id_bahan,nama_bahan,satuan FROM bahan"),
+        manajer=q("SELECT id_karyawan,nama FROM karyawan WHERE peran='manajer' AND status_kerja='aktif'"))
 
-@app.route("/cuci/<cid>/status", methods=["POST"])
+@app.route("/pembayaran")
 @login_required
-def cuci_status(cid):
-    q("UPDATE Cuci_Kendaraan SET c_status_pemesanan=%s WHERE c_id=%s", (request.form["status"], cid), commit=True)
-    return redirect(url_for("cuci"))
+def pembayaran():
+    rows = q("""SELECT b.*, p.nama FROM pembayaran b JOIN transaksi t ON t.id_transaksi=b.id_transaksi
+                JOIN kendaraan k ON k.id_kendaraan=t.id_kendaraan JOIN pelanggan p ON p.id_pelanggan=k.id_pelanggan
+                ORDER BY b.id_pembayaran DESC""")
+    return render_template("pembayaran.html", rows=rows)
 
-# ---------- Struk, akun, pengguna ----------
-@app.route("/cuci/<cid>/struk")
-@login_required
-def struk(cid):
-    c = q("""SELECT c.*, k.kd_plat_nomor, p.p_nama, kr.k_nama FROM Cuci_Kendaraan c
-             JOIN Kendaraan k ON k.kd_id=c.c_kendaraan JOIN Pelanggan p ON p.p_id=k.kd_pelanggan
-             JOIN Karyawan kr ON kr.k_id=c.c_karyawan WHERE c.c_id=%s""", (cid,), one=True)
-    if not c:
-        return redirect(url_for("cuci"))
-    items = q("SELECT l.l_nama_layanan n, d.dc_harga h FROM Detail_Cuci d JOIN Layanan l ON l.l_id=d.dc_layanan WHERE d.dc_cuci=%s", (cid,))
-    return render_template("struk.html", c=c, items=items)
-
+# ---------- Akun & pengguna ----------
 @app.route("/akun", methods=["GET", "POST"])
 @login_required
 def akun():
     if request.method == "POST":
-        u = q("SELECT * FROM Pengguna WHERE u_username=%s", (session["user"],), one=True)
+        u = q("SELECT * FROM pengguna WHERE u_username=%s", (session["user"],), one=True)
         f = request.form
         if not check_password_hash(u["u_password"], f["lama"]):
             flash("Password lama salah.")
         elif len(f["baru"]) < 6 or f["baru"] != f["ulang"]:
             flash("Password baru minimal 6 karakter dan konfirmasi harus sama.")
         else:
-            q("UPDATE Pengguna SET u_password=%s WHERE u_id=%s", (generate_password_hash(f["baru"]), u["u_id"]), commit=True)
+            q("UPDATE pengguna SET u_password=%s WHERE u_id=%s", (generate_password_hash(f["baru"]), u["u_id"]), commit=True)
             flash("Password berhasil diganti.", "ok")
     return render_template("akun.html")
 
@@ -275,23 +340,23 @@ def pengguna():
     if request.method == "POST":
         f = request.form
         try:
-            q("INSERT INTO Pengguna(u_username,u_password,u_peran) VALUES(%s,%s,%s)",
+            q("INSERT INTO pengguna(u_username,u_password,u_peran) VALUES(%s,%s,%s)",
               (f["username"], generate_password_hash(f["password"]), f["peran"]), commit=True)
             flash("Pengguna ditambahkan.", "ok")
         except mysql.connector.Error:
             flash("Username sudah dipakai.")
-    return render_template("pengguna.html", rows=q("SELECT u_id,u_username,u_peran FROM Pengguna ORDER BY u_id"))
+    return render_template("pengguna.html", rows=q("SELECT u_id,u_username,u_peran FROM pengguna ORDER BY u_id"))
 
 @app.route("/pengguna/<int:uid>/<aksi>", methods=["POST"])
 @login_required
 def pengguna_aksi(uid, aksi):
     if session.get("peran") != "admin":
         return redirect(url_for("index"))
-    u = q("SELECT u_username FROM Pengguna WHERE u_id=%s", (uid,), one=True)
+    u = q("SELECT u_username FROM pengguna WHERE u_id=%s", (uid,), one=True)
     if aksi == "hapus" and u and u["u_username"] != session["user"]:
-        q("DELETE FROM Pengguna WHERE u_id=%s", (uid,), commit=True)
+        q("DELETE FROM pengguna WHERE u_id=%s", (uid,), commit=True)
     elif aksi == "reset" and len(request.form["password"]) >= 6:
-        q("UPDATE Pengguna SET u_password=%s WHERE u_id=%s", (generate_password_hash(request.form["password"]), uid), commit=True)
+        q("UPDATE pengguna SET u_password=%s WHERE u_id=%s", (generate_password_hash(request.form["password"]), uid), commit=True)
         flash("Password direset.", "ok")
     else:
         flash("Tidak bisa diproses (akun sendiri tidak bisa dihapus, password minimal 6 karakter).")

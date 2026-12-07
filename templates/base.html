@@ -19,7 +19,7 @@ input,select{width:100%;padding:8px;margin:4px 0 12px;border:1px solid var(--bd)
 .flash{background:#fde8e8;color:#8a1c1c;padding:10px;border-radius:6px;margin-bottom:12px}
 .chk{display:flex;gap:8px;align-items:center}.chk input{width:auto;margin:0}
 </style></head><body>
-{% if session.user %}<nav><b>Carwash</b><a href="/">Dashboard</a><a href="/cuci">Pesanan Cuci</a>
+{% if session.user %}<nav><b>Carwash</b><a href="/">Dashboard</a><a href="/transaksi">Transaksi</a><a href="/tarif">Tarif</a><a href="/bahan-masuk">Bahan Masuk</a><a href="/pembayaran">Pembayaran</a>
 {% for k,c in T.items() %}<a href="/t/{{k}}">{{c.title}}</a>{% endfor %}
 <a href="/akun">Akun</a>{% if session.peran=="admin" %}<a href="/pengguna">Pengguna</a>{% endif %}<a href="/logout" style="margin-left:auto">Keluar ({{session.user}})</a></nav>{% endif %}
 <main>{% for c,m in get_flashed_messages(with_categories=true) %}<div class="flash" {% if c=="ok" %}style="background:#e6f6ea;color:#1b5e30"{% endif %}>{{m}}</div>{% endfor %}

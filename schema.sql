@@ -2,82 +2,103 @@ DROP DATABASE IF EXISTS carwash_db;
 CREATE DATABASE carwash_db CHARACTER SET utf8mb4;
 USE carwash_db;
 
-CREATE TABLE Pelanggan(
-  p_id VARCHAR(5) PRIMARY KEY, p_nama VARCHAR(200) NOT NULL,
-  p_nomor_hp VARCHAR(14), p_tanggal_daftar DATE NOT NULL
-) ENGINE=InnoDB;
+CREATE TABLE pelanggan(
+  id_pelanggan INT AUTO_INCREMENT PRIMARY KEY, nama VARCHAR(100) NOT NULL,
+  no_hp VARCHAR(15) UNIQUE, tanggal_daftar DATE NOT NULL) ENGINE=InnoDB;
 
-CREATE TABLE Kendaraan(
-  kd_id VARCHAR(5) PRIMARY KEY, kd_plat_nomor VARCHAR(14) NOT NULL UNIQUE,
-  kd_jenis_kendaraan VARCHAR(100), kd_volume DECIMAL(13,3),
-  kd_pelanggan VARCHAR(5) NOT NULL,
-  CONSTRAINT fk_kd_pelanggan FOREIGN KEY (kd_pelanggan) REFERENCES Pelanggan(p_id) ON DELETE RESTRICT
-) ENGINE=InnoDB;
+CREATE TABLE membership(
+  id_membership INT AUTO_INCREMENT PRIMARY KEY, id_pelanggan INT NOT NULL UNIQUE,
+  tanggal_bergabung DATE NOT NULL, status_member VARCHAR(10) NOT NULL DEFAULT 'aktif',
+  CONSTRAINT ck_member CHECK (status_member IN ('aktif','nonaktif')),
+  FOREIGN KEY (id_pelanggan) REFERENCES pelanggan(id_pelanggan)) ENGINE=InnoDB;
 
-CREATE TABLE Karyawan(
-  k_id VARCHAR(5) PRIMARY KEY, k_nama VARCHAR(200) NOT NULL, k_nomor_hp VARCHAR(14),
-  k_tanggal_masuk DATE NOT NULL, k_jabatan VARCHAR(100),
-  k_status_kerja ENUM('aktif','nonaktif') NOT NULL DEFAULT 'aktif'
-) ENGINE=InnoDB;
+CREATE TABLE ukuran_kendaraan(
+  id_ukuran INT AUTO_INCREMENT PRIMARY KEY, nama_ukuran VARCHAR(20) NOT NULL UNIQUE,
+  keterangan VARCHAR(100)) ENGINE=InnoDB;
 
-CREATE TABLE Layanan(
-  l_id VARCHAR(5) PRIMARY KEY, l_nama_layanan VARCHAR(150) NOT NULL, l_deskripsi TEXT,
-  l_tarif_layanan INT NOT NULL, l_status_layanan ENUM('aktif','nonaktif') NOT NULL DEFAULT 'aktif'
-) ENGINE=InnoDB;
+CREATE TABLE kendaraan(
+  id_kendaraan INT AUTO_INCREMENT PRIMARY KEY, id_pelanggan INT NOT NULL, id_ukuran INT NOT NULL,
+  plat_nomor VARCHAR(15) NOT NULL UNIQUE,
+  FOREIGN KEY (id_pelanggan) REFERENCES pelanggan(id_pelanggan),
+  FOREIGN KEY (id_ukuran) REFERENCES ukuran_kendaraan(id_ukuran)) ENGINE=InnoDB;
 
-CREATE TABLE Paket_Membership(
-  pm_id VARCHAR(5) PRIMARY KEY, pm_nama VARCHAR(150) NOT NULL, pm_harga INT NOT NULL,
-  pm_durasi INT NOT NULL COMMENT 'hari', pm_persen_diskon DECIMAL(4,2) NOT NULL
-) ENGINE=InnoDB;
+CREATE TABLE karyawan(
+  id_karyawan INT AUTO_INCREMENT PRIMARY KEY, nama VARCHAR(100) NOT NULL, no_hp VARCHAR(15) UNIQUE,
+  peran VARCHAR(10) NOT NULL, tanggal_masuk DATE NOT NULL, status_kerja VARCHAR(10) NOT NULL DEFAULT 'aktif',
+  CONSTRAINT ck_peran CHECK (peran IN ('kasir','pencuci','manajer')),
+  CONSTRAINT ck_kerja CHECK (status_kerja IN ('aktif','nonaktif'))) ENGINE=InnoDB;
 
-CREATE TABLE Membership(
-  m_id VARCHAR(5) PRIMARY KEY, m_tanggal_mulai DATE NOT NULL, m_tanggal_berakhir DATE NOT NULL,
-  m_status ENUM('aktif','nonaktif','kedaluwarsa') NOT NULL DEFAULT 'aktif',
-  m_pelanggan VARCHAR(5) NOT NULL, m_paket_membership VARCHAR(5) NOT NULL,
-  CONSTRAINT fk_m_pelanggan FOREIGN KEY (m_pelanggan) REFERENCES Pelanggan(p_id) ON DELETE RESTRICT,
-  CONSTRAINT fk_m_paket FOREIGN KEY (m_paket_membership) REFERENCES Paket_Membership(pm_id) ON DELETE RESTRICT
-) ENGINE=InnoDB;
+CREATE TABLE jenis_layanan(
+  id_jenis INT AUTO_INCREMENT PRIMARY KEY, nama_jenis VARCHAR(20) NOT NULL UNIQUE,
+  waktu_bayar VARCHAR(20) NOT NULL, syarat_kunjungan_gratis INT NOT NULL DEFAULT 0,
+  CONSTRAINT ck_waktu CHECK (waktu_bayar IN ('di_awal','di_akhir')),
+  CONSTRAINT ck_syarat CHECK (syarat_kunjungan_gratis >= 0)) ENGINE=InnoDB;
 
-CREATE TABLE Cuci_Kendaraan(
-  c_id VARCHAR(5) PRIMARY KEY, c_tanggal_pesan DATE NOT NULL,
-  c_harga_dasar INT NOT NULL DEFAULT 0, c_harga_layanan INT NOT NULL DEFAULT 0,
-  c_persen_diskon DECIMAL(4,2) NOT NULL DEFAULT 0, c_total_harga INT NOT NULL DEFAULT 0,
-  c_status_pemesanan ENUM('menunggu','diproses','selesai','dibatalkan') NOT NULL DEFAULT 'menunggu',
-  c_kendaraan VARCHAR(5) NOT NULL, c_membership VARCHAR(5) NULL, c_karyawan VARCHAR(5) NOT NULL,
-  CONSTRAINT fk_c_kendaraan FOREIGN KEY (c_kendaraan) REFERENCES Kendaraan(kd_id) ON DELETE RESTRICT,
-  CONSTRAINT fk_c_membership FOREIGN KEY (c_membership) REFERENCES Membership(m_id) ON DELETE RESTRICT,
-  CONSTRAINT fk_c_karyawan FOREIGN KEY (c_karyawan) REFERENCES Karyawan(k_id) ON DELETE RESTRICT
-) ENGINE=InnoDB;
+CREATE TABLE paket_layanan(
+  id_paket INT AUTO_INCREMENT PRIMARY KEY, id_jenis INT NOT NULL, nama_paket VARCHAR(50) NOT NULL,
+  deskripsi VARCHAR(255), status_paket VARCHAR(10) NOT NULL DEFAULT 'aktif',
+  CONSTRAINT ck_paket CHECK (status_paket IN ('aktif','nonaktif')),
+  FOREIGN KEY (id_jenis) REFERENCES jenis_layanan(id_jenis)) ENGINE=InnoDB;
 
-CREATE TABLE Detail_Cuci(
-  dc_id INT AUTO_INCREMENT PRIMARY KEY, dc_cuci VARCHAR(5) NOT NULL, dc_layanan VARCHAR(5) NOT NULL,
-  dc_harga INT NOT NULL,
-  CONSTRAINT fk_dc_cuci FOREIGN KEY (dc_cuci) REFERENCES Cuci_Kendaraan(c_id) ON DELETE CASCADE,
-  CONSTRAINT fk_dc_layanan FOREIGN KEY (dc_layanan) REFERENCES Layanan(l_id) ON DELETE RESTRICT
-) ENGINE=InnoDB;
+CREATE TABLE bahan(
+  id_bahan INT AUTO_INCREMENT PRIMARY KEY, nama_bahan VARCHAR(50) NOT NULL UNIQUE, satuan VARCHAR(10) NOT NULL,
+  stok DECIMAL(10,2) NOT NULL DEFAULT 0, stok_minimum DECIMAL(10,2) NOT NULL DEFAULT 0,
+  CONSTRAINT ck_stok CHECK (stok >= 0)) ENGINE=InnoDB;
 
-CREATE TABLE Pembayaran(
-  pb_id VARCHAR(5) PRIMARY KEY, pb_metode_pembayaran VARCHAR(100) NOT NULL, pb_jumlah_bayar INT NOT NULL DEFAULT 0, pb_tanggal_bayar DATE,
-  pb_status_pembayaran ENUM('belum_bayar','lunas','dibatalkan') NOT NULL DEFAULT 'belum_bayar',
-  pb_cuci_kendaraan VARCHAR(5) NULL, pb_membership VARCHAR(5) NULL,
-  CONSTRAINT fk_pb_cuci FOREIGN KEY (pb_cuci_kendaraan) REFERENCES Cuci_Kendaraan(c_id) ON DELETE RESTRICT,
-  CONSTRAINT fk_pb_membership FOREIGN KEY (pb_membership) REFERENCES Membership(m_id) ON DELETE RESTRICT
-) ENGINE=InnoDB;
+CREATE TABLE tarif(
+  id_paket INT NOT NULL, id_ukuran INT NOT NULL, harga DECIMAL(12,2) NOT NULL,
+  PRIMARY KEY (id_paket, id_ukuran),
+  FOREIGN KEY (id_paket) REFERENCES paket_layanan(id_paket),
+  FOREIGN KEY (id_ukuran) REFERENCES ukuran_kendaraan(id_ukuran)) ENGINE=InnoDB;
 
-CREATE TABLE Pengguna(
+CREATE TABLE transaksi(
+  id_transaksi INT AUTO_INCREMENT PRIMARY KEY, id_kendaraan INT NOT NULL, id_paket INT NOT NULL, id_kasir INT NOT NULL,
+  tanggal_pesan DATETIME NOT NULL, harga DECIMAL(12,2) NOT NULL, is_gratis BOOLEAN NOT NULL DEFAULT FALSE,
+  status VARCHAR(10) NOT NULL DEFAULT 'menunggu', waktu_mulai DATETIME NULL, waktu_selesai DATETIME NULL,
+  CONSTRAINT ck_status CHECK (status IN ('menunggu','diproses','selesai','batal')),
+  FOREIGN KEY (id_kendaraan) REFERENCES kendaraan(id_kendaraan),
+  FOREIGN KEY (id_paket) REFERENCES paket_layanan(id_paket),
+  FOREIGN KEY (id_kasir) REFERENCES karyawan(id_karyawan)) ENGINE=InnoDB;
+
+CREATE TABLE penugasan(
+  id_transaksi INT NOT NULL, id_karyawan INT NOT NULL, tugas VARCHAR(10) NOT NULL,
+  PRIMARY KEY (id_transaksi, id_karyawan),
+  CONSTRAINT ck_tugas CHECK (tugas IN ('cuci','vakum','poles')),
+  FOREIGN KEY (id_transaksi) REFERENCES transaksi(id_transaksi) ON DELETE CASCADE,
+  FOREIGN KEY (id_karyawan) REFERENCES karyawan(id_karyawan)) ENGINE=InnoDB;
+
+CREATE TABLE pembayaran(
+  id_pembayaran INT AUTO_INCREMENT PRIMARY KEY, id_transaksi INT NOT NULL UNIQUE,
+  metode VARCHAR(10) NOT NULL, jumlah_bayar DECIMAL(12,2) NOT NULL, tanggal_bayar DATETIME NOT NULL,
+  CONSTRAINT ck_metode CHECK (metode IN ('tunai','transfer','qris')),
+  FOREIGN KEY (id_transaksi) REFERENCES transaksi(id_transaksi)) ENGINE=InnoDB;
+
+CREATE TABLE bahan_masuk(
+  id_bahan_masuk INT AUTO_INCREMENT PRIMARY KEY, id_bahan INT NOT NULL, id_manajer INT NOT NULL,
+  tanggal_masuk DATE NOT NULL, jumlah DECIMAL(10,2) NOT NULL, keterangan VARCHAR(255),
+  CONSTRAINT ck_masuk CHECK (jumlah > 0),
+  FOREIGN KEY (id_bahan) REFERENCES bahan(id_bahan),
+  FOREIGN KEY (id_manajer) REFERENCES karyawan(id_karyawan)) ENGINE=InnoDB;
+
+CREATE TABLE pemakaian_bahan(
+  id_transaksi INT NOT NULL, id_bahan INT NOT NULL, jumlah DECIMAL(10,2) NOT NULL,
+  PRIMARY KEY (id_transaksi, id_bahan), CONSTRAINT ck_pakai CHECK (jumlah > 0),
+  FOREIGN KEY (id_transaksi) REFERENCES transaksi(id_transaksi) ON DELETE CASCADE,
+  FOREIGN KEY (id_bahan) REFERENCES bahan(id_bahan)) ENGINE=InnoDB;
+
+CREATE TABLE pengguna(
   u_id INT AUTO_INCREMENT PRIMARY KEY, u_username VARCHAR(50) NOT NULL UNIQUE,
-  u_password VARCHAR(255) NOT NULL, u_peran ENUM('admin','kasir') NOT NULL DEFAULT 'kasir'
-) ENGINE=InnoDB;
-
-CREATE TABLE Tarif_Dasar(
-  td_id VARCHAR(5) PRIMARY KEY, td_jenis_kendaraan VARCHAR(100) NOT NULL UNIQUE, td_tarif INT NOT NULL
-) ENGINE=InnoDB;
+  u_password VARCHAR(255) NOT NULL, u_peran VARCHAR(10) NOT NULL DEFAULT 'kasir',
+  CONSTRAINT ck_upr CHECK (u_peran IN ('admin','kasir'))) ENGINE=InnoDB;
 
 -- Data contoh
-INSERT INTO Tarif_Dasar VALUES ('TD001','Sedan',20000),('TD002','SUV',30000);
-INSERT INTO Pelanggan VALUES ('P0001','Budi Santoso','081234567890','2026-01-10'),('P0002','Siti Aminah','081298765432','2026-02-05');
-INSERT INTO Kendaraan VALUES ('V0001','L 1234 AB','Sedan',2.5,'P0001'),('V0002','W 5678 CD','SUV',3.2,'P0002');
-INSERT INTO Karyawan VALUES ('K0001','Andi Pratama','081111222333','2025-06-01','Pencuci','aktif');
-INSERT INTO Layanan VALUES ('L0001','Cuci Biasa','Cuci eksterior',30000,'aktif'),('L0002','Wax','Pelapis kilap',50000,'aktif'),('L0003','Vakum Interior','Bersih kabin',25000,'aktif');
-INSERT INTO Paket_Membership VALUES ('PK001','Silver',200000,30,10.00),('PK002','Gold',500000,90,20.00);
-INSERT INTO Membership VALUES ('M0001','2026-11-01','2026-12-01','aktif','P0001','PK001');
+INSERT INTO ukuran_kendaraan VALUES (1,'Kecil','City car'),(2,'Sedang','Sedan/MPV'),(3,'Besar','SUV/Pickup');
+INSERT INTO jenis_layanan VALUES (1,'Cuci','di_akhir',5),(2,'Detailing','di_awal',0);
+INSERT INTO paket_layanan VALUES (1,1,'Cuci Reguler','Sabun dan bilas','aktif'),(2,1,'Cuci Premium','Cuci dan vakum','aktif'),(3,2,'Poles Body','Poles dan wax','aktif');
+INSERT INTO tarif VALUES (1,1,25000),(1,2,30000),(1,3,40000),(2,1,45000),(2,2,55000),(2,3,70000),(3,1,150000),(3,2,200000),(3,3,250000);
+INSERT INTO pelanggan VALUES (1,'Budi Santoso','081234567890','2026-01-10'),(2,'Siti Aminah','081298765432','2026-02-05');
+INSERT INTO membership VALUES (1,1,'2026-11-01','aktif');
+INSERT INTO kendaraan VALUES (1,1,2,'L 1234 AB'),(2,2,3,'W 5678 CD');
+INSERT INTO karyawan VALUES (1,'Rina','081100000001','kasir','2025-06-01','aktif'),(2,'Andi Pratama','081100000002','pencuci','2025-06-01','aktif'),(3,'Pak Hendra','081100000003','manajer','2024-01-15','aktif');
+INSERT INTO bahan VALUES (1,'Sabun Mobil','liter',20,5),(2,'Wax','kg',5,1);
+INSERT INTO bahan_masuk(id_bahan,id_manajer,tanggal_masuk,jumlah,keterangan) VALUES (1,3,'2026-12-01',20,'Stok awal'),(2,3,'2026-12-01',5,'Stok awal');

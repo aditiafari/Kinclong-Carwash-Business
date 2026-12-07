@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block body %}<h2>Pembayaran</h2>
+<div class="card wrap"><table><tr><th>ID</th><th>Transaksi</th><th>Pelanggan</th><th>Metode</th><th>Jumlah</th><th>Tanggal</th></tr>
+{% for r in rows %}<tr><td>{{r.id_pembayaran}}</td><td><a href="/transaksi/{{r.id_transaksi}}">#{{r.id_transaksi}}</a></td><td>{{r.nama}}</td><td>{{r.metode}}</td><td>{{r.jumlah_bayar|uang}}</td><td>{{r.tanggal_bayar}}</td></tr>
+{% else %}<tr><td colspan="6">Belum ada pembayaran.</td></tr>{% endfor %}</table></div>{% endblock %}
