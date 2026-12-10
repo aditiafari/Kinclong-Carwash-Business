@@ -1,9 +1,12 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><title>Struk {{t.id_transaksi}}</title>
-<style>body{font:14px monospace;max-width:320px;margin:20px auto}hr{border:0;border-top:1px dashed #000}
-.r{display:flex;justify-content:space-between}@media print{button{display:none}}</style></head><body>
+<style>body{font:14px monospace;max-width:340px;margin:20px auto}hr{border:0;border-top:1px dashed #000}
+.r{display:flex;justify-content:space-between;gap:8px}small{opacity:.75}@media print{button{display:none}}</style></head><body>
 <h3 style="text-align:center;margin:0">CARWASH</h3><p style="text-align:center;margin:4px 0">Struk #{{t.id_transaksi}}</p><hr>
-<div>Tanggal : {{t.tanggal_pesan}}</div><div>Pelanggan: {{t.nama}}</div><div>Plat : {{t.plat_nomor}}</div><div>Kasir : {{t.kasir}}</div><hr>
-<div class="r"><span>{{t.nama_paket}}</span><span>{{t.harga|uang}}</span></div>
-{% if t.is_gratis %}<div>** Kunjungan gratis member **</div>{% endif %}<hr>
+<div>Tanggal : {{t.tanggal_pesan}}</div><div>Pelanggan: {{t.nama}}</div><div>Plat : {{t.plat_nomor}}</div>
+<div>Ukuran : {{t.nama_ukuran}} (volume {{t.volume}})</div><div>Kasir : {{t.kasir}}</div><hr>
+<div class="r"><span>Harga dasar<br><small>ukuran {{t.nama_ukuran}}</small></span><span>{{t.harga_dasar|uang}}</span></div>
+<div class="r"><span>Paket {{t.nama_paket}}<br><small>harga tambahan paket</small></span><span>{{t.harga_paket|uang}}</span></div>
+{% if t.is_gratis %}<div>** Gratis (benefit member) **</div>{% endif %}
+{% if tambahan %}<hr><div>Layanan tambahan:</div>{% for x in tambahan %}<div class="r"><span>{{x.nama_jenis}} - {{x.nama_paket}}</span><span>{{x.harga|uang}}</span></div>{% endfor %}{% endif %}<hr>
 <div class="r"><b>TOTAL</b><b>{{t.harga|uang}}</b></div><hr><p style="text-align:center">Terima kasih</p>
 <button onclick="window.print()">Cetak</button></body></html>

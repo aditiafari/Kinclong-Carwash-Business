@@ -5,6 +5,6 @@
 <button class="btn">Filter</button><a class="btn g" href="/transaksi">Reset</a></form>
 <div class="card wrap"><table><tr><th>ID</th><th>Tanggal</th><th>Pelanggan</th><th>Plat</th><th>Paket</th><th>Harga</th><th>Bayar</th><th>Status</th><th></th></tr>
 {% for r in rows %}<tr><td>{{r.id_transaksi}}</td><td>{{r.tanggal_pesan}}</td><td>{{r.nama}}</td><td>{{r.plat_nomor}}</td><td>{{r.nama_paket}}</td>
-<td>{{r.harga|uang}}{% if r.is_gratis %} (gratis){% endif %}</td><td>{{"Sudah" if r.bayar is not none else "Belum"}}</td><td>{{r.status}}</td>
+<td>{{r.harga|uang}}{% if r.is_gratis %} <span class="badge selesai">gratis</span>{% endif %}</td><td>{% if r.bayar is not none %}<span class="badge selesai">Sudah</span>{% else %}<span class="badge menunggu">Belum</span>{% endif %}</td><td><span class="badge {{r.status}}">{{r.status}}</span></td>
 <td><a class="btn g" href="/transaksi/{{r.id_transaksi}}">Detail</a> <a class="btn g" href="/transaksi/{{r.id_transaksi}}/struk" target="_blank">Struk</a></td></tr>
 {% else %}<tr><td colspan="9">Belum ada transaksi.</td></tr>{% endfor %}</table></div>{% endblock %}

@@ -1,4 +1,11 @@
 {% extends "base.html" %}{% block body %}<h2>Pembayaran</h2>
-<div class="card wrap"><table><tr><th>ID</th><th>Transaksi</th><th>Pelanggan</th><th>Metode</th><th>Jumlah</th><th>Tanggal</th></tr>
-{% for r in rows %}<tr><td>{{r.id_pembayaran}}</td><td><a href="/transaksi/{{r.id_transaksi}}">#{{r.id_transaksi}}</a></td><td>{{r.nama}}</td><td>{{r.metode}}</td><td>{{r.jumlah_bayar|uang}}</td><td>{{r.tanggal_bayar}}</td></tr>
+<div class="card"><b>Catat pembayaran membership</b>
+<form method="post" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+<select name="membership" style="margin:0">{% for m in members %}<option value="{{m.id_anggota}}">{{m.nama_membership}} - {{m.nama}} / {{m.plat_nomor}} ({{m.harga|uang}})</option>{% endfor %}</select>
+<select name="metode" style="margin:0;width:auto"><option>tunai</option><option>transfer</option><option>qris</option></select>
+<input name="jumlah" type="number" min="0" placeholder="Jumlah (Rp)" required style="margin:0;width:160px"><button class="btn">Catat</button></form>
+<small style="opacity:.7">Pembayaran transaksi dicatat dari halaman detail transaksi.</small></div>
+<div class="card wrap"><table><tr><th>ID</th><th>Untuk</th><th>Pelanggan</th><th>Metode</th><th>Jumlah</th><th>Tanggal</th></tr>
+{% for r in rows %}<tr><td>{{r.id_pembayaran}}</td><td>{% if r.id_transaksi %}<a href="/transaksi/{{r.id_transaksi}}">Transaksi #{{r.id_transaksi}}</a>{% else %}{{r.nm}}{% endif %}</td>
+<td>{{r.nama}}</td><td>{{r.metode}}</td><td>{{r.jumlah_bayar|uang}}</td><td>{{r.tanggal_bayar}}</td></tr>
 {% else %}<tr><td colspan="6">Belum ada pembayaran.</td></tr>{% endfor %}</table></div>{% endblock %}

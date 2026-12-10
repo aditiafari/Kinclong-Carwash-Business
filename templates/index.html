@@ -1,8 +1,9 @@
-{% extends "base.html" %}{% block body %}<h2>Dashboard</h2>
+{% extends "base.html" %}{% block body %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2>Dashboard</h2><a class="btn" href="/transaksi/baru">+ Transaksi Baru</a></div>
 <div class="grid">
-<div class="card">Pelanggan<div class="num">{{s.pelanggan}}</div></div>
-<div class="card">Transaksi hari ini<div class="num">{{s.hari_ini}}</div></div>
-<div class="card">Belum dibayar<div class="num">{{s.belum_bayar}}</div></div>
-<div class="card">Omzet<div class="num">{{s.omzet|uang}}</div></div></div>
-{% if menipis %}<div class="card"><b>Stok menipis</b><ul>{% for b in menipis %}<li>{{b.nama_bahan}}: {{b.stok}} {{b.satuan}} (minimum {{b.stok_minimum}})</li>{% endfor %}</ul></div>{% endif %}
-<a class="btn" href="/transaksi/baru">+ Transaksi Baru</a>{% endblock %}
+<div class="card stat"><span class="ic" style="background:#dbeafe">👥</span><div><small>Pelanggan</small><div class="num">{{s.pelanggan}}</div></div></div>
+<div class="card stat"><span class="ic" style="background:#dcfce7">🧽</span><div><small>Transaksi hari ini</small><div class="num">{{s.hari_ini}}</div></div></div>
+<div class="card stat"><span class="ic" style="background:#fef3c7">⏳</span><div><small>Belum dibayar</small><div class="num">{{s.belum_bayar}}</div></div></div>
+<div class="card stat"><span class="ic" style="background:#ede9fe">💰</span><div><small>Omzet</small><div class="num" style="font-size:22px">{{s.omzet|uang}}</div></div></div></div>
+{% if menipis %}<div class="card" style="border-left:4px solid #f59e0b"><b>⚠️ Stok menipis</b><ul style="margin:8px 0 0">{% for b in menipis %}<li>{{b.nama_bahan}}: {{b.stok}} {{b.satuan}} (minimum {{b.stok_minimum}})</li>{% endfor %}</ul></div>{% endif %}
+{% endblock %}

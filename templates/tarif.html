@@ -1,8 +1,8 @@
-{% extends "base.html" %}{% block body %}<h2>Tarif (paket x ukuran kendaraan)</h2>
+{% extends "base.html" %}{% block body %}<h2>Harga Tambahan Paket (per ukuran kendaraan)</h2>
 <div class="card"><form method="post" style="display:flex;gap:8px;flex-wrap:wrap">
 <select name="paket" style="margin:0">{% for p in paket %}<option value="{{p.id_paket}}">{{p.nama_paket}}</option>{% endfor %}</select>
 <select name="ukuran" style="margin:0">{% for u in ukuran %}<option value="{{u.id_ukuran}}">{{u.nama_ukuran}}</option>{% endfor %}</select>
-<input name="harga" type="number" min="0" placeholder="Harga (Rp)" required style="margin:0;width:160px"><button class="btn">Simpan / Ubah</button></form></div>
+<input name="harga" type="number" min="0" placeholder="Harga tambahan (Rp)" required style="margin:0;width:160px"><button class="btn">Simpan / Ubah</button></form></div>
 <div class="card wrap"><table><tr><th>Paket</th><th>Ukuran</th><th>Harga</th><th></th></tr>
 {% for r in rows %}<tr><td>{{r.nama_paket}}</td><td>{{r.nama_ukuran}}</td><td>{{r.harga|uang}}</td>
 <td><form method="post" action="/tarif/{{r.id_paket}}/{{r.id_ukuran}}/hapus" onsubmit="return confirm('Hapus tarif ini?')"><button class="btn g">Hapus</button></form></td></tr>{% endfor %}</table></div>{% endblock %}
