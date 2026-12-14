@@ -1,7 +1,16 @@
 {% extends "base.html" %}{% block body %}<h2>Transaksi Baru</h2>
 <div class="card" style="max-width:560px"><form method="post">
-Kendaraan<select name="kendaraan" required>{% for k in kendaraan %}<option value="{{k.id_kendaraan}}">{{k.plat_nomor}} - {{k.nama}}</option>{% endfor %}</select>
-Paket layanan<select name="paket" required>{% for p in paket %}<option value="{{p.id_paket}}">{{p.nama_paket}} ({{p.nama_jenis}})</option>{% endfor %}</select>
+Kendaraan<select name="kendaraan" id="kendaraan" required>{% for k in kendaraan %}<option value="{{k.id_kendaraan}}">{{k.plat_nomor}} - {{k.nama}}{{" ⭐ member" if k.id_kendaraan in paket_member}}</option>{% endfor %}</select>
+Layanan<select name="layanan" id="layanan" required><optgroup label="Layanan (semua pelanggan)">{% for j in jenis %}<option value="j{{j.id_jenis}}">{{j.nama_jenis}}</option>{% endfor %}</optgroup><optgroup label="Paket (khusus member, tanpa biaya)">{% for p in paket %}<option value="p{{p.id_paket}}">{{p.nama_jenis}} - {{p.nama_paket}} ({{p.kategori_paket}})</option>{% endfor %}</optgroup></select>
 Kasir<select name="kasir" required>{% for k in kasir %}<option value="{{k.id_karyawan}}">{{k.nama}}</option>{% endfor %}</select>
-<p style="opacity:.7">Harga = harga dasar (sesuai ukuran kendaraan) + harga paket (menu Tarif). Layanan tambahan bisa ditambahkan di halaman detail transaksi. Gratis member dihitung otomatis.</p>
-<button class="btn">Simpan</button> <a class="btn g" href="/transaksi">Batal</a></form></div>{% endblock %}
+<p style="opacity:.7">Harga layanan mengikuti ukuran kendaraan. Paket hanya bisa dipilih member sesuai tingkat membershipnya, tanpa biaya tambahan.</p>
+<button class="btn">Simpan</button> <a class="btn g" href="/transaksi">Batal</a></form></div>
+<script>
+const boleh = {{ paket_member|tojson }}, k = document.getElementById('kendaraan'), l = document.getElementById('layanan');
+function saring(){
+  const ids = boleh[k.value] || [];
+  for (const o of l.options) if (o.value[0]==='p') o.disabled = !ids.includes(Number(o.value.slice(1)));
+  if (l.selectedOptions[0]?.disabled) l.value = [...l.options].find(o => !o.disabled)?.value || '';
+}
+k.onchange = saring; saring();
+</script>{% endblock %}

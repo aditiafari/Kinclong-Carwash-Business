@@ -35,9 +35,9 @@ input:focus,select:focus{outline:2px solid var(--ac);outline-offset:-1px}label{f
 {% macro nav(href, label) %}<a href="{{href}}" class="{{'on' if request.path==href or (href!='/' and request.path.startswith(href~'/'))}}">{{label}}</a>{% endmacro %}
 {% if session.user %}<button class="burger" onclick="document.body.classList.toggle('open')">☰ Carwash</button>
 <nav class="side"><div class="brand">🚗 Carwash</div>{{nav('/','🏠 Dashboard')}}
-<h6>Operasional</h6>{{nav('/transaksi','🧽 Transaksi')}}{{nav('/pembayaran','💳 Pembayaran')}}{{nav('/tarif','🏷️ Tarif')}}
-<h6>Pelanggan</h6>{{nav('/t/pelanggan','👥 Pelanggan')}}{{nav('/t/kendaraan','🚙 Kendaraan')}}{{nav('/t/membership','⭐ Membership')}}{{nav('/t/anggota','🧾 Anggota Membership')}}
-<h6>Layanan</h6>{{nav('/t/jenis','📋 Jenis Layanan')}}{{nav('/t/paket','📦 Paket Layanan')}}{{nav('/t/ukuran','📏 Ukuran Kendaraan')}}
+<h6>Operasional</h6>{{nav('/transaksi','🧽 Transaksi')}}{{nav('/pembayaran','💳 Pembayaran')}}{{nav('/tarif','🏷️ Tarif Layanan')}}
+<h6>Pelanggan</h6>{{nav('/t/pelanggan','👥 Pelanggan')}}{{nav('/t/kendaraan','🚙 Kendaraan')}}{{nav('/t/membership','⭐ Membership')}}
+<h6>Layanan</h6>{{nav('/t/jenis','📋 Layanan')}}{{nav('/t/paket','📦 Paket Layanan')}}{{nav('/t/ukuran','📏 Ukuran Kendaraan')}}
 <h6>Stok & Tim</h6>{{nav('/t/bahan','🧴 Bahan')}}{{nav('/bahan-masuk','📥 Bahan Masuk')}}{{nav('/t/karyawan','🧑‍🔧 Karyawan')}}
 <h6>Akun ({{session.user}})</h6>{{nav('/akun','🔑 Ganti Password')}}{% if session.peran=='admin' %}{{nav('/pengguna','🛡️ Pengguna')}}{% endif %}<a href="/logout">🚪 Keluar</a></nav>{% endif %}
 <main>{% for c,m in get_flashed_messages(with_categories=true) %}<div class="flash" {% if c=="ok" %}style="background:#dcfce7;color:#166534"{% endif %}>{{m}}</div>{% endfor %}
