@@ -1,4 +1,7 @@
-# Carwash (Flask + MySQL)
+# KINCLONG Carwash
+# HTML (front end)
+# Python--flask (back end)
+# MySQL (database)
 
 Cara pemasangan:
     1. Import `schema.sql` lewat phpMyAdmin (tab Import). PERHATIAN: database `carwash_db` lama akan dihapus.

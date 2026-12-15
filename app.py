@@ -28,7 +28,6 @@ def q(sql, args=(), one=False, commit=False):
 
 AKTIF = ["aktif", "nonaktif"]
 FK = lambda tb, i, l: ("fk", tb, i, l)
-# Konfigurasi CRUD umum: field = (kolom, label, tipe). Tipe: text|number|date|list pilihan|FK(...)
 T = {
     "pelanggan": dict(table="pelanggan", pk="id_pelanggan", title="Pelanggan", nullable=["no_hp"], fields=[
         ("nama", "Nama", "text"), ("no_hp", "No HP", "text"), ("tanggal_daftar", "Tanggal Daftar", "date")]),
@@ -110,7 +109,6 @@ def index():
     menipis = q("SELECT nama_bahan,stok,stok_minimum,satuan FROM bahan WHERE stok<=stok_minimum")
     return render_template("index.html", s=s, menipis=menipis)
 
-# ---------- CRUD umum ----------
 def prep(cfg):
     out = []
     for col, label, typ in cfg["fields"]:
@@ -150,14 +148,14 @@ def tform(key, rid=None):
         cols = [f["col"] for f in fields]
         vals = [request.form.get(c) or None for c in cols]
         if key == "membership":
-            if rid:   # kendaraan yang sudah didaftarkan tidak bisa diganti
+            if rid:
                 vals[cols.index("id_kendaraan")] = row["id_kendaraan"]
             if not request.form.get("tanggal_berakhir"):
                 vals[cols.index("tanggal_berakhir")] = date.fromisoformat(request.form["tanggal_mulai"]) + timedelta(days=int(request.form["durasi_hari"]))
             if not request.form.get("nama_membership"):
                 pk = q("SELECT nama_paket FROM paket_layanan WHERE id_paket=%s", (request.form["id_paket"],), one=True)
                 vals[cols.index("nama_membership")] = "Membership " + pk["nama_paket"]
-        if key == "kendaraan":   # ukuran ditentukan otomatis dari volume
+        if key == "kendaraan":
             vol = vals[cols.index("volume")]
             u = q("SELECT id_ukuran FROM ukuran_kendaraan WHERE ROUND(volume,3)>=%s ORDER BY volume ASC LIMIT 1", (vol,), one=True) if vol else None
             if u:
@@ -186,7 +184,6 @@ def tdelete(key, rid):
         flash("Data tidak bisa dihapus karena masih dipakai tabel lain.")
     return redirect(url_for("tlist", key=key))
 
-# ---------- Transaksi ----------
 @app.route("/transaksi")
 @login_required
 def transaksi():
@@ -212,7 +209,6 @@ def transaksi_baru():
     if request.method == "POST":
         f = request.form
         kd = q("SELECT id_ukuran FROM kendaraan WHERE id_kendaraan=%s", (f["kendaraan"],), one=True)
-        # "j<id>" = layanan (semua pelanggan, tarif menurut ukuran), "p<id>" = paket (member, tanpa biaya)
         kind, lid = f["layanan"][0], int(f["layanan"][1:])
         mid, harga = None, None
         if kind == "p":
@@ -285,9 +281,9 @@ def taksi(tid, aksi, ref=None):
         elif aksi == "hapus-tugas":
             q("DELETE FROM penugasan WHERE id_transaksi=%s AND id_karyawan=%s AND tugas<>'kasir'", (tid, ref), commit=True)
         elif aksi == "bahan":
-            jml = round(float(f["jumlah"]), 2)   # sesuai DECIMAL(10,2)
+            jml = round(float(f["jumlah"]), 2)
             con = connect(); cur = con.cursor()
-            try:   # kalau pencatatan gagal, pengurangan stok ikut batal (tidak di-commit)
+            try:
                 cur.execute("UPDATE bahan SET stok=stok-%s WHERE id_bahan=%s AND stok>=%s", (jml, f["bahan"], jml))
                 if jml <= 0 or cur.rowcount == 0:
                     flash("Stok tidak cukup atau jumlah tidak valid.")
@@ -318,7 +314,6 @@ def struk(tid):
         return redirect(url_for("transaksi"))
     return render_template("struk.html", t=t)
 
-# ---------- Tarif, bahan masuk, pembayaran ----------
 @app.route("/tarif", methods=["GET", "POST"])
 @login_required
 def tarif():
@@ -362,7 +357,7 @@ def bahan_masuk():
 @app.route("/pembayaran", methods=["GET", "POST"])
 @login_required
 def pembayaran():
-    if request.method == "POST":   # pembayaran pembelian membership
+    if request.method == "POST":
         f = request.form
         try:
             q("INSERT INTO pembayaran(id_membership,metode,jumlah_bayar,tanggal_bayar) VALUES(%s,%s,%s,NOW())",
@@ -392,7 +387,6 @@ def perpanjang(mid):
     flash("Membership diperpanjang (pembayaran membership hanya dicatat sekali, saat aktivasi).", "ok")
     return redirect(url_for("tlist", key="membership"))
 
-# ---------- Akun & pengguna ----------
 @app.route("/akun", methods=["GET", "POST"])
 @login_required
 def akun():

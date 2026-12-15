@@ -6,13 +6,9 @@ CREATE TABLE pelanggan(
   id_pelanggan INT AUTO_INCREMENT PRIMARY KEY, nama VARCHAR(100) NOT NULL,
   no_hp VARCHAR(15) UNIQUE, tanggal_daftar DATE NOT NULL) ENGINE=InnoDB;
 
-
-
-
-
 CREATE TABLE ukuran_kendaraan(
   id_ukuran INT AUTO_INCREMENT PRIMARY KEY, nama_ukuran VARCHAR(20) NOT NULL UNIQUE, keterangan VARCHAR(100),
-  volume FLOAT NOT NULL  -- batas volume maksimum ukuran ini (ukuran terbesar: angka sangat besar)
+  volume FLOAT NOT NULL
   ) ENGINE=InnoDB;
 
 CREATE TABLE kendaraan(
@@ -63,7 +59,7 @@ CREATE TABLE tarif(
 
 CREATE TABLE transaksi(
   id_transaksi INT AUTO_INCREMENT PRIMARY KEY, id_kendaraan INT NOT NULL, id_paket INT NULL, id_jenis INT NULL,
-  id_membership INT NULL,  -- terisi = transaksi gratis lewat benefit membership
+  id_membership INT NULL,
   tanggal_pesan DATETIME NOT NULL, harga DECIMAL(12,2) NOT NULL, status VARCHAR(10) NOT NULL DEFAULT 'menunggu',
   waktu_mulai DATETIME NULL, waktu_selesai DATETIME NULL,
   CONSTRAINT ck_status CHECK (status IN ('menunggu','diproses','selesai','batal')),
@@ -80,7 +76,6 @@ CREATE TABLE penugasan(
   FOREIGN KEY (id_transaksi) REFERENCES transaksi(id_transaksi) ON DELETE CASCADE,
   FOREIGN KEY (id_karyawan) REFERENCES karyawan(id_karyawan)) ENGINE=InnoDB;
 
--- Satu transaksi hanya boleh punya satu kasir (kasir dicatat lewat penugasan)
 DELIMITER $$
 CREATE TRIGGER trg_penugasan_kasir_ins BEFORE INSERT ON penugasan FOR EACH ROW
 BEGIN
@@ -124,14 +119,14 @@ CREATE TABLE pengguna(
   u_password VARCHAR(255) NOT NULL, u_peran VARCHAR(10) NOT NULL DEFAULT 'kasir',
   CONSTRAINT ck_upr CHECK (u_peran IN ('admin','kasir'))) ENGINE=InnoDB;
 
--- Data contoh
+-- Data awal
 INSERT INTO ukuran_kendaraan VALUES (1,'Kecil','City car',10),(2,'Sedang','Sedan/MPV',15),(3,'Besar','SUV/Pickup',99999);
 INSERT INTO jenis_layanan VALUES (1,'Cuci','di_akhir'),(2,'Detailing','di_awal');
 INSERT INTO paket_layanan VALUES (1,1,'Cuci Reguler','reguler','Sabun dan bilas','aktif'),(2,1,'Cuci Premium','premium','Cuci dan vakum','aktif'),(3,2,'Poles Body','premium','Poles dan wax','aktif');
 INSERT INTO tarif VALUES (1,1,15000),(1,2,20000),(1,3,25000),(2,1,125000),(2,2,175000),(2,3,225000);
-INSERT INTO pelanggan VALUES (1,'Budi Santoso','081234567890','2026-01-10'),(2,'Siti Aminah','081298765432','2026-02-05');
+INSERT INTO pelanggan VALUES (1,'Peter Parker','081234567890','2026-01-10'),(2,'Mikasa Ackerman','081298765432','2026-02-05');
 INSERT INTO kendaraan VALUES (1,1,2,'L 1234 AB',12),(2,2,3,'W 5678 CD',17);
 INSERT INTO membership VALUES (1,'Silver Cuci Reguler',1,1,200000,30,'2026-12-01','2026-12-31','aktif');
-INSERT INTO karyawan VALUES (1,'Rina','081100000001','kasir','2025-06-01','aktif'),(2,'Andi Pratama','081100000002','pencuci','2025-06-01','aktif'),(3,'Pak Hendra','081100000003','manajer','2024-01-15','aktif');
+INSERT INTO karyawan VALUES (1,'Gwen Stacy','081100000001','kasir','2025-06-01','aktif'),(2,'Rimuru Tempest','081100000002','pencuci','2025-06-01','aktif'),(3,'Yami Sukehiro','081100000003','manajer','2024-01-15','aktif');
 INSERT INTO bahan VALUES (1,'Sabun Mobil','liter',20,5),(2,'Wax','kg',5,1);
 INSERT INTO bahan_masuk(id_bahan,id_manajer,tanggal_masuk,jumlah,keterangan) VALUES (1,3,'2026-12-01',20,'Stok awal'),(2,3,'2026-12-01',5,'Stok awal');
